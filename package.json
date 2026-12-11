@@ -1,0 +1,12 @@
+{
+  "name": "hr-saas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HR SaaS Platform: backend Node.js, frontend React, database PostgreSQL",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "test": "npm --prefix backend test"
+  },
+  "engines": { "node": ">=20" }
+}
