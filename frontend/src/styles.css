@@ -67,9 +67,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .scrim { display: none; }
 
 /* ---------- komponen dasar ---------- */
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px; min-width: 0; }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.card-head .sub { color: var(--muted); font-size: 12px; font-weight: 500; }
+/* --pad dipakai bersama oleh kartu dan tabel supaya tabel bisa menempel ke tepi kartu tanpa angka ajaib. container-type: grafik di kartu sempit menyusun ulang sesuai lebar kartu, bukan lebar layar. */
+.card { --pad: 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); padding: var(--pad); min-width: 0; container-type: inline-size; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.card-head > div { min-width: 0; }
+.card-head .sub { color: var(--muted); font-size: 12px; font-weight: 500; margin-top: 2px; }
+.card-head > a { flex: none; font-size: 13px; font-weight: 700; text-decoration: none; padding: 10px 0; margin: -10px 0; white-space: nowrap; }
+.card-head > a:hover { text-decoration: underline; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--card); font-weight: 700; cursor: pointer; text-decoration: none; color: var(--ink); }
 .btn:hover:not(:disabled) { background: var(--bg); }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -101,12 +105,18 @@ textarea.input { min-height: 88px; resize: vertical; }
 .toolbar .input { width: auto; min-width: 150px; }
 .toolbar .search { flex: 1 1 220px; }
 
-.table-wrap { overflow-x: auto; margin: 0 -18px -6px; padding: 0 18px; }
+/* Tabel menempel ke tepi kartu: header dan sorotan baris berjalan penuh, teks kolom pertama sejajar dengan isi kartu. */
+.table-wrap { overflow-x: auto; margin: 0 calc(var(--pad, 0px) * -1) -6px; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 700; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
-td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 700; padding: 10px 14px; background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th:first-child, td:first-child { padding-left: max(var(--pad, 0px), 14px); }
+th:last-child, td:last-child { padding-right: max(var(--pad, 0px), 14px); }
 tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: #f8faff; }
 td.r, th.r { text-align: right; }
+td:has(> .btn) { text-align: right; white-space: nowrap; width: 1%; }
+td > .btn + .btn { margin-left: 8px; }
 .cell-person { display: flex; align-items: center; gap: 10px; min-width: 190px; }
 .cell-person strong { display: block; }
 .cell-person span { color: var(--muted); font-size: 12px; }
@@ -130,7 +140,7 @@ td.r, th.r { text-align: right; }
 .dialog { background: var(--card); border-radius: 16px; box-shadow: var(--shadow-pop); width: min(640px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
 .dialog.wide { width: min(860px, 100%); }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-.dialog-body { padding: 20px; overflow-y: auto; display: grid; gap: 16px; }
+.dialog-body { --pad: 20px; padding: var(--pad); overflow-y: auto; display: grid; gap: 16px; }
 .dialog-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .toast { position: fixed; right: 16px; bottom: 16px; left: 16px; max-width: 420px; margin-left: auto; background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 12px; z-index: 80; font-weight: 600; }
 .toast.bad { background: var(--bad); }
@@ -150,18 +160,30 @@ td.r, th.r { text-align: right; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .list li:last-child { border-bottom: 0; }
 .list .grow { flex: 1; min-width: 0; }
+.list .btn, .list .badge { flex: none; }
 .list .grow strong, .list .grow span { display: block; overflow-wrap: anywhere; }
 .list .grow span { color: var(--muted); font-size: 12px; }
 .legend { display: grid; gap: 8px; align-content: center; }
 .legend div { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .legend b { margin-left: auto; padding-left: 10px; white-space: nowrap; }
+.legend div { padding: 3px 6px; margin: 0 -6px; border-radius: 6px; }
+.legend div.on { background: var(--primary-soft); }
 .chart-split { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 16px; align-items: center; }
 .chart-split.bars { grid-template-columns: minmax(0, 1fr) minmax(150px, 200px); }
 .donut-center { text-anchor: middle; }
 .funnel { display: grid; gap: 6px; }
 .funnel-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 36px; align-items: center; gap: 10px; font-size: 13px; }
-.funnel-bar { height: 26px; border-radius: 6px; min-width: 4px; }
+.funnel-bar { height: 26px; border-radius: 6px; min-width: 4px; transform-origin: left; }
+.funnel-row:hover .funnel-bar { filter: brightness(0.9); }
+/* Gerak hanya untuk memperlihatkan data baru masuk dan memfokuskan baris yang disorot; berhenti setelah selesai, tidak berulang. */
+@media (prefers-reduced-motion: no-preference) {
+  .funnel-bar { animation: grow 0.6s ease-out backwards; }
+  .funnel-row { transition: opacity 0.15s; }
+  .funnel:has(.funnel-row:hover) .funnel-row:not(:hover) { opacity: 0.45; }
+  .legend div { transition: background-color 0.15s; }
+}
+@keyframes grow { from { transform: scaleX(0); } }
 .kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
 .kv dt { color: var(--muted); font-size: 12px; font-weight: 600; }
 .kv dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
@@ -203,10 +225,13 @@ td.r, th.r { text-align: right; }
   .who-text { display: none; }
   .chart-split, .chart-split.bars { grid-template-columns: minmax(0, 1fr); }
   .kv { grid-template-columns: minmax(0, 1fr); }
-  .card { padding: 14px; }
-  .table-wrap { margin: 0 -14px -6px; padding: 0 14px; }
+  .card { --pad: 14px; }
   .page-head .btn { flex: 1 1 auto; }
   .toast { left: 12px; right: 12px; bottom: 12px; }
+}
+/* diagram + legenda bersebelahan hanya bila kartu cukup lebar; di kartu sempit (grid 3 kolom) legenda turun ke bawah */
+@container (max-width: 440px) {
+  .chart-split, .chart-split.bars { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sidebar { transition: transform 0.18s ease-out; }

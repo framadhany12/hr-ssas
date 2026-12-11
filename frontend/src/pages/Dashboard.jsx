@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useEffect, useState } from 'react';
+import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Sector, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -29,24 +29,50 @@ function Stat({ icon, tone, label, value, children }) {
   );
 }
 
+/** Animasi grafik hanya bila pengguna tidak meminta gerak dikurangi. Tujuannya menunjukkan data baru masuk, bukan hiasan. */
+function useMotionOk() {
+  const [ok, setOk] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const on = () => setOk(!m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return ok;
+}
+
+const activeSlice = (p) => <Sector {...p} outerRadius={p.outerRadius + 6} />;
+const clip = (s, n = 14) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/** Donat interaktif: arahkan kursor ke irisan atau baris legenda untuk menyorotnya; angka di tengah ikut berubah. */
 function Donut({ data, centerTop, centerBottom, format = number }) {
+  const motion = useMotionOk();
+  const [active, setActive] = useState(null);
   const total = data.reduce((s, d) => s + d.value, 0);
+  const cur = active == null ? null : data[active];
+  const top = cur ? (format === money ? compactMoney(cur.value) : number(cur.value)) : centerTop;
+  const bottom = cur ? clip(cur.name) : centerBottom;
   return (
     <div className="chart-split">
       <div style={{ height: 180 }} role="img" aria-label={`Diagram: ${data.map((d) => `${d.name} ${format(d.value)}`).join(', ')}`}>
         <ResponsiveContainer>
           <PieChart>
-            <Pie data={data} dataKey="value" innerRadius="62%" outerRadius="92%" paddingAngle={2} stroke="none" isAnimationActive={false}>
-              {data.map((d, i) => <Cell key={d.name} fill={COLORS[i % COLORS.length]} />)}
+            <Pie
+              data={data} dataKey="value" innerRadius="62%" outerRadius="92%" paddingAngle={2} stroke="none"
+              isAnimationActive={motion} animationDuration={800} animationEasing="ease-out"
+              activeIndex={active ?? undefined} activeShape={activeSlice}
+              onMouseEnter={(_, i) => setActive(i)} onMouseLeave={() => setActive(null)}
+            >
+              {data.map((d, i) => <Cell key={d.name} fill={COLORS[i % COLORS.length]} fillOpacity={active == null || active === i ? 1 : 0.35} />)}
             </Pie>
-            <text x="50%" y="47%" className="donut-center" fontSize={String(centerTop).length > 7 ? 14 : 20} fontWeight="800" fill="#0f1b3d" dominantBaseline="middle">{centerTop}</text>
-            <text x="50%" y="60%" className="donut-center" fontSize="11" fill="#55627e" dominantBaseline="middle">{centerBottom}</text>
+            <text x="50%" y="47%" className="donut-center" fontSize={String(top).length > 7 ? 14 : 20} fontWeight="800" fill="#0f1b3d" dominantBaseline="middle">{top}</text>
+            <text x="50%" y="60%" className="donut-center" fontSize="11" fill="#55627e" dominantBaseline="middle">{bottom}</text>
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <div className="legend">
+      <div className="legend" onMouseLeave={() => setActive(null)}>
         {data.map((d, i) => (
-          <div key={d.name}><i style={{ background: COLORS[i % COLORS.length] }} /> {d.name}<b className="num">{format(d.value)}{total && format === number ? ` (${Math.round((d.value / total) * 100)}%)` : ''}</b></div>
+          <div key={d.name} className={active === i ? 'on' : ''} onMouseEnter={() => setActive(i)}><i style={{ background: COLORS[i % COLORS.length] }} /> {d.name}<b className="num">{format(d.value)}{total && format === number ? ` (${Math.round((d.value / total) * 100)}%)` : ''}</b></div>
         ))}
       </div>
     </div>
@@ -58,6 +84,7 @@ const BREAK = { basic: 'Gaji pokok', allowance: 'Tunjangan', employer: 'Kontribu
 
 export default function Dashboard() {
   const auth = useAuth();
+  const motion = useMotionOk();
   const q = useQuery(() => api('/dashboard'), []);
   const [toast, toastNode] = useToast();
   const [busy, setBusy] = useState(null);
@@ -139,7 +166,7 @@ export default function Dashboard() {
                       return (
                         <div className="funnel-row" key={s}>
                           <span>{LIFE[s]}</span>
-                          <span className="funnel-bar" style={{ width: `${Math.max(2, (v / max) * 100)}%`, background: s === 'terminated' ? '#64748b' : COLORS[i === 1 ? 0 : i === 3 ? 1 : 3] }} />
+                          <span className="funnel-bar" style={{ width: `${Math.max(2, (v / max) * 100)}%`, animationDelay: `${i * 70}ms`, background: s === 'terminated' ? '#64748b' : COLORS[i === 1 ? 0 : i === 3 ? 1 : 3] }} />
                           <b className="num">{v}</b>
                         </div>
                       );
@@ -200,11 +227,11 @@ export default function Dashboard() {
                     <div className="chart-split bars">
                       <div style={{ height: 220 }} role="img" aria-label={`Gaji bersih: ${d.payroll.history.map((h) => `${h.code} ${compactMoney(h.net)}`).join(', ')}`}>
                         <ResponsiveContainer>
-                          <BarChart data={d.payroll.history} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                          <BarChart accessibilityLayer data={d.payroll.history} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
                             <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#55627e' }} />
                             <YAxis tickLine={false} axisLine={false} width={54} tick={{ fontSize: 11, fill: '#55627e' }} tickFormatter={(v) => `${Math.round(v / 1e6)} jt`} />
                             <Tooltip cursor={{ fill: '#f4f7fc' }} formatter={(v) => [money(v), 'Gaji bersih']} labelFormatter={(_, p) => p?.[0]?.payload.code} />
-                            <Bar dataKey="net" radius={[5, 5, 0, 0]} isAnimationActive={false}>
+                            <Bar dataKey="net" radius={[5, 5, 0, 0]} isAnimationActive={motion} animationDuration={800} animationEasing="ease-out" activeBar={{ fillOpacity: 0.8 }}>
                               {d.payroll.history.map((h, i) => <Cell key={h.code} fill={i === d.payroll.history.length - 1 ? '#f26a3d' : '#2563eb'} />)}
                             </Bar>
                           </BarChart>
